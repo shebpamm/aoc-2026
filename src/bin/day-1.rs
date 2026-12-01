@@ -5,7 +5,7 @@ fn main() -> Result<()> {
 
     println!("{:#?}", args);
 
-    let input = aoc::fetch_input(1)?;
+    let input = aoc::fetch_input(&1)?;
 
     println!("{}", input);
 
