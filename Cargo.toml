@@ -6,4 +6,6 @@ description = "advent of code"
 license = "MIT"
 
 [dependencies]
+anyhow = "1.0.105"
 clap = { version = "4.6.1", features = ["derive"] }
+reqwest = { version = "0.13.5", features = ["blocking"] }
