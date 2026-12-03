@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 const WAYPOINTS: &'static str = "roygbv";
+const WAYPOINTS_PRIO: &'static str = "oygbvr";
 
 fn distance(a: char, b: char) -> i32 {
     if a == b {
@@ -29,6 +30,30 @@ fn main() -> Result<()> {
         .sum();
 
     println!("{}", first);
+
+    input.remove(0);
+
+    let mut second: Vec<char> = input.chars().collect();
+
+    second.sort_by(|a, b| {
+        WAYPOINTS_PRIO
+            .find(b.clone())
+            .unwrap()
+            .cmp(&WAYPOINTS_PRIO.find(a.clone()).unwrap())
+    });
+
+    second.insert(0, 'r');
+
+    let second: i32 = second
+        .iter()
+        .collect::<String>()
+        .chars()
+        .collect::<Vec<_>>()
+        .windows(2)
+        .map(|x| distance(x[0], x[1]))
+        .sum();
+
+    println!("{}", second);
 
     Ok(())
 }
