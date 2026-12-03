@@ -3,10 +3,6 @@ use std::collections::HashMap;
 use anyhow::Result;
 
 fn main() -> Result<()> {
-    let args = aoc::parse_args();
-
-    println!("{:#?}", args);
-
     let input = aoc::fetch_input(&1)?;
 
     let mut counts: HashMap<i32, i32> = HashMap::new();
