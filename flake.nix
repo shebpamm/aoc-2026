@@ -12,7 +12,7 @@
       url = "github:cargo2nix/cargo2nix/release-0.12";
       inputs.rust-overlay.follows = "rust-overlay";
     };
-    nixpkgs.follows = "cargo2nix/nixpkgs";
+    nixpkgs.url = "nixpkgs/nixos-unstable";
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "cargo2nix/nixpkgs";
@@ -42,7 +42,10 @@
           };
 
           workspaceShell = rustPkgs.workspaceShell {
-            packages = [ inputs.cargo2nix.packages.${system}.cargo2nix ];
+            packages = [
+              inputs.cargo2nix.packages.${system}.cargo2nix
+              pkgs.gdb
+            ];
           };
 
           aoc-2026 = rustPkgs.workspace.aoc-2026 { };
