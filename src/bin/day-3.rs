@@ -1,4 +1,4 @@
-use std::ops::Index;
+use std::ops::{Index, RangeFrom};
 
 use anyhow::Result;
 
@@ -64,6 +64,14 @@ impl Grid {
             .iter()
             .filter(|t| matches!(t.kind, TileKind::Tree))
     }
+
+    fn section(&self, y: RangeFrom<usize>, x: RangeFrom<usize>) -> Vec<&Tile> {
+        self.tiles
+            .chunks(self.size)
+            .skip(y.start)
+            .flat_map(|row| row[x.clone()].iter())
+            .collect()
+    }
 }
 
 impl Index<usize> for Grid {
@@ -106,12 +114,69 @@ fn count_squares(input: &str) -> i32 {
     count
 }
 
+fn count_any_squares(input: &str) -> i32 {
+    let grid: Grid = input.into();
+    let mut count = count_squares(input);
+
+    for tree in grid.trees() {
+        let top_right_corner_candidates: Vec<&Tile> = grid
+            .section(tree.y + 1.., tree.x + 1..)
+            .into_iter()
+            .filter(|t| matches!(t.kind, TileKind::Tree))
+            .collect();
+
+        for corner in &top_right_corner_candidates {
+            let relative_corner_y = corner.y as i32 - tree.y as i32;
+            let relative_corner_x = corner.x as i32 - tree.x as i32;
+
+            let bottom_left_x: i32 = tree.x as i32 - relative_corner_y;
+            let bottom_left_y: i32 = tree.y as i32 + relative_corner_x;
+
+            if bottom_left_y < 0
+                || bottom_left_x < 0
+                || bottom_left_y >= grid.size as i32
+                || bottom_left_x >= grid.size as i32
+            {
+                continue;
+            };
+
+            let bottom_left = &grid[bottom_left_y as usize][bottom_left_x as usize];
+
+            let bottom_right_x = corner.x as i32 - relative_corner_y;
+            let bottom_right_y = corner.y as i32 + relative_corner_x;
+
+            if bottom_right_y < 0
+                || bottom_right_x < 0
+                || bottom_right_y >= grid.size as i32
+                || bottom_right_x >= grid.size as i32
+            {
+                continue;
+            };
+
+            let bottom_right = &grid[bottom_right_y as usize][bottom_right_x as usize];
+
+            match (&bottom_left.kind, &bottom_right.kind) {
+                (TileKind::Tree, TileKind::Tree) => {
+                    count += 1;
+                }
+                (_, _) => {}
+            };
+        }
+    }
+
+    count
+}
+
 fn main() -> Result<()> {
     let input = aoc::fetch_input(&3)?.trim().to_string();
 
     let first = count_squares(&input);
 
     println!("{}", first);
+
+    let second = count_any_squares(&input);
+
+    println!("{}", second);
 
     Ok(())
 }
@@ -220,5 +285,98 @@ mod tests {
         "};
 
         assert_eq!(count_squares(SQUARE), 30, "\n{}", SQUARE);
+    }
+
+    // chapter 2 tests
+    #[test]
+    fn single_any_square() {
+        const SQUARE_ONE: &'static str = indoc! {"
+            #...#
+            .....
+            .....
+            .....
+            #...#
+        "};
+        const SQUARE_TWO: &'static str = indoc! {"
+            .#...
+            ....#
+            .....
+            #....
+            ...#.
+        "};
+        const SQUARE_THREE: &'static str = indoc! {"
+            ..#..
+            .....
+            #...#
+            .....
+            ..#..
+        "};
+        const SQUARE_FOUR: &'static str = indoc! {"
+            ....#..
+            .......
+            #......
+            .......
+            ......#
+            .......
+            ..#....
+        "};
+
+        assert_eq!(count_any_squares(SQUARE_ONE), 1, "\n{}", SQUARE_ONE);
+        assert_eq!(count_any_squares(SQUARE_TWO), 1, "\n{}", SQUARE_TWO);
+        assert_eq!(count_any_squares(SQUARE_THREE), 1, "\n{}", SQUARE_THREE);
+        assert_eq!(count_any_squares(SQUARE_FOUR), 1, "\n{}", SQUARE_FOUR);
+    }
+
+    #[test]
+    fn five_any_squares() {
+        const SQUARE_ONE: &'static str = indoc! {"
+            #.###
+            .##.#
+            ##.##
+            .#.#.
+            .##.#
+        "};
+
+        assert_eq!(count_any_squares(SQUARE_ONE), 5, "\n{}", SQUARE_ONE);
+    }
+
+    #[test]
+    fn six_any_squares() {
+        const SQUARE_ONE: &'static str = indoc! {"
+            #..#..#
+            .......
+            .......
+            #..#..#
+            .......
+            .......
+            #..#..#
+        "};
+        const SQUARE_TWO: &'static str = indoc! {"
+            ..#....
+            ....#..
+            .#....#
+            ...#...
+            #....#.
+            ..#....
+            ....#..
+        "};
+
+        assert_eq!(count_any_squares(SQUARE_ONE), 6, "\n{}", SQUARE_ONE);
+        assert_eq!(count_any_squares(SQUARE_TWO), 6, "\n{}", SQUARE_TWO);
+    }
+
+    #[test]
+    fn ton_of_any_squares() {
+        const SQUARE_ONE: &'static str = indoc! {"
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######
+        "};
+
+        assert_eq!(count_any_squares(SQUARE_ONE), 196, "\n{}", SQUARE_ONE);
     }
 }
